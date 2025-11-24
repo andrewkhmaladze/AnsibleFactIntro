@@ -1,0 +1,48 @@
+---
+- name: Generate system logs from Ansible facts
+  hosts: all
+  gather_facts: yes
+  become: yes
+ 
+  vars_files:
+    - ../vars/report.yml
+ 
+  tasks:
+ 
+    - name: Show all facts (for student learning)
+      debug:
+        var: ansible_facts
+      tags: [facts, debug]
+ 
+    - name: Show only some selected facts
+      debug:
+        msg:
+          - "Hostname: {{ ansible_facts['hostname'] }}"
+          - "OS: {{ ansible_facts['distribution'] }}"
+          - "IP Address: {{ ansible_facts['default_ipv4']['address'] }}"
+      tags: [facts, summary]
+ 
+    - name: Create directory for storing reports
+      file:
+        path: "{{ report_dir }}"
+        state: directory
+        mode: '0755'
+ 
+    - name: Deploy system report using template
+      template:
+        src: ../templates/system_report.j2
+        dest: "{{ report_dir }}/{{ report_file }}"
+        mode: '0644'
+      register: logfile
+ 
+    - name: Display path of generated log file
+      debug:
+        var: logfile.dest
+ 
+    - name: Print log file content for verification
+      command: cat "{{ logfile.dest }}"
+      register: final_report
+      changed_when: false
+ 
+    - debug:
+        var: final_report.stdout
